@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Book Cricket</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- =============================================
+         Screen 1: Home
+         ============================================= -->
+    <div id="screen-home" class="screen active">
+      <div class="screen-content home-content">
+        <div class="home-hero">
+          <div class="home-logo">📖</div>
+          <h1 class="home-title">Book Cricket</h1>
+          <p class="home-tagline">The classic page-flip game,<br>now in your browser</p>
+        </div>
+        <div class="home-actions">
+          <button class="btn-primary" id="btn-play">Play Now</button>
+          <button class="btn-secondary" id="btn-how-to-play">How to Play</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Screen 2: Format Select
+         ============================================= -->
+    <div id="screen-format" class="screen">
+      <div class="screen-header">
+        <button class="btn-back" id="btn-back-format">←</button>
+        <h2>Choose Format</h2>
+      </div>
+      <div class="screen-content">
+        <p class="screen-hint">How long do you want to play?</p>
+        <div class="format-grid" id="format-grid">
+          <!-- Format cards rendered by JS -->
+        </div>
+        <button class="btn-primary" id="btn-format-next" disabled>Next →</button>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Screen 3: Team Select
+         ============================================= -->
+    <div id="screen-team" class="screen">
+      <div class="screen-header">
+        <button class="btn-back" id="btn-back-team">←</button>
+        <h2>Choose Your Team</h2>
+      </div>
+      <div class="screen-content">
+        <p class="screen-hint">Tap a team to select it</p>
+        <div class="team-grid" id="team-grid">
+          <!-- Team cards rendered by JS -->
+        </div>
+        <button class="btn-primary" id="btn-team-next" disabled>Next →</button>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Screen 4: Opposition Select
+         ============================================= -->
+    <div id="screen-opposition" class="screen">
+      <div class="screen-header">
+        <button class="btn-back" id="btn-back-opposition">←</button>
+        <h2>Choose Opposition</h2>
+      </div>
+      <div class="screen-content">
+        <div class="your-team-bar" id="your-team-bar">
+          <!-- e.g. "You: 🌊 Mumbai Marauders" — rendered by JS -->
+        </div>
+        <button class="btn-randomise" id="btn-randomise">🎲 Randomise</button>
+        <div class="team-grid" id="opposition-grid">
+          <!-- Opposition cards rendered by JS -->
+        </div>
+        <div class="opposition-selected hidden" id="opposition-selected">
+          <!-- "Playing against: 🔥 Bangalore Blazers" — rendered by JS -->
+        </div>
+        <button class="btn-primary" id="btn-opposition-next" disabled>Next →</button>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Screen 5: Toss
+         ============================================= -->
+    <div id="screen-toss" class="screen">
+      <div class="screen-header toss-header">
+        <h2>Toss Time</h2>
+        <button class="btn-quit" id="btn-quit-toss">✕</button>
+      </div>
+      <div class="screen-content toss-content">
+        <div class="toss-teams" id="toss-teams">
+          <!-- Team names rendered by JS -->
+        </div>
+        <div class="coin-container">
+          <div class="coin" id="coin">
+            <div class="coin-face coin-heads">H</div>
+            <div class="coin-face coin-tails">T</div>
+          </div>
+        </div>
+        <div class="toss-call" id="toss-call">
+          <button class="btn-coin" id="btn-heads">Heads</button>
+          <button class="btn-coin" id="btn-tails">Tails</button>
+        </div>
+        <div class="toss-result" id="toss-result">
+          <!-- Rendered by JS after flip -->
+        </div>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Screen 6: Batting Innings
+         ============================================= -->
+    <div id="screen-batting" class="screen">
+      <div class="innings-header" id="innings-header">
+        <div class="innings-header-top">
+          <div class="score-block">
+            <div class="score-line">
+              <span class="team-label" id="batting-team-name">Team</span>
+              <span class="score" id="batting-score">0/0</span>
+            </div>
+            <div class="innings-meta">
+              <span class="overs-label" id="batting-overs">0.0 / 0 ov</span>
+              <span class="rr-label" id="batting-rr">RR 0.00</span>
+            </div>
+          </div>
+          <button class="btn-quit" id="btn-quit-batting">✕</button>
+        </div>
+        <div class="chase-target hidden" id="chase-target"></div>
+        <div class="ball-ticker" id="ball-ticker"></div>
+      </div>
+      <div class="screen-content batting-content">
+        <div class="batters-panel" id="batters-panel">
+          <!-- Batter rows rendered by JS -->
+        </div>
+        <div class="outcome-card" id="outcome-card">
+          <p class="outcome-hint">Tap Flip Page to bowl the first ball</p>
+        </div>
+        <button class="btn-primary btn-flip" id="btn-flip">Flip Page</button>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Screen 7: Innings Break
+         ============================================= -->
+    <div id="screen-innings-break" class="screen">
+      <div class="screen-header">
+        <button class="btn-quit" id="btn-quit-break">✕</button>
+        <h2>Innings Break</h2>
+      </div>
+      <div class="screen-content">
+        <div class="innings-summary" id="innings-summary">
+          <!-- Summary rendered by JS -->
+        </div>
+        <div class="target-line" id="target-line">
+          <!-- Target rendered by JS -->
+        </div>
+        <div class="top-scorers" id="top-scorers">
+          <!-- Top 3 scorers rendered by JS -->
+        </div>
+        <button class="btn-primary" id="btn-start-computer-innings">Start Computer Innings</button>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Screen 8: Computer Innings
+         ============================================= -->
+    <div id="screen-computer" class="screen">
+      <div class="innings-header" id="computer-innings-header">
+        <div class="innings-header-top">
+          <div class="score-block">
+            <div class="score-line">
+              <span class="team-label" id="computer-team-name">Team</span>
+              <span class="score" id="computer-score">0/0</span>
+            </div>
+            <div class="innings-meta">
+              <span class="overs-label" id="computer-overs">0.0 / 0 ov</span>
+              <span class="rr-label" id="computer-rr">RR 0.00</span>
+            </div>
+          </div>
+          <button class="btn-quit" id="btn-quit-computer">✕</button>
+        </div>
+        <div class="chase-context" id="chase-context">
+          <!-- Needs X more off Y balls -->
+        </div>
+        <div class="ball-ticker" id="computer-ball-ticker"></div>
+      </div>
+      <div class="screen-content computer-content">
+        <div class="speed-strip" id="speed-strip">
+          <button class="speed-btn active" data-speed="1x">1x</button>
+          <button class="speed-btn" data-speed="2x">2x</button>
+          <button class="speed-btn" data-speed="simulate">Simulate</button>
+        </div>
+        <div class="batters-panel" id="computer-batters-panel">
+          <!-- Batter rows rendered by JS -->
+        </div>
+        <div class="outcome-card" id="computer-outcome-card">
+          <p class="outcome-hint">Computer innings starting…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============================================
+         Screen 9: Match Result
+         ============================================= -->
+    <div id="screen-result" class="screen">
+      <div class="screen-content result-content">
+        <div class="result-headline" id="result-headline">
+          <!-- YOU WIN / YOU LOSE / TIE rendered by JS -->
+        </div>
+        <div class="result-margin" id="result-margin">
+          <!-- e.g. Won by 24 runs -->
+        </div>
+        <div class="scorecard" id="full-scorecard">
+          <!-- Full scorecard both innings rendered by JS -->
+        </div>
+        <button class="btn-primary" id="btn-play-again">Play Again</button>
+        <button class="btn-secondary" id="btn-new-game">New Game</button>
+      </div>
+    </div>
+
+  </div><!-- #app -->
+
+  <!-- =============================================
+       Modal: How to Play (Screen 10)
+       ============================================= -->
+  <div id="modal-how-to-play" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>How to Play</h2>
+        <button class="btn-modal-close" id="btn-close-how-to-play" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <h3>Scoring</h3>
+        <table class="info-table">
+          <thead>
+            <tr><th>Page digit</th><th>Outcome</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="digit wicket-digit">0</td><td>Wicket — you're out!</td></tr>
+            <tr><td class="digit">1</td><td>1 Run</td></tr>
+            <tr><td class="digit">2</td><td>2 Runs</td></tr>
+            <tr><td class="digit">3</td><td>3 Runs</td></tr>
+            <tr><td class="digit four-digit">4</td><td>Boundary — Four!</td></tr>
+            <tr><td class="digit">5</td><td>5 Runs</td></tr>
+            <tr><td class="digit six-digit">6</td><td>Six!</td></tr>
+            <tr><td class="digit">7</td><td>7 Runs</td></tr>
+            <tr><td class="digit">8</td><td>8 Runs</td></tr>
+            <tr><td class="digit wide-digit">9</td><td>Wide — extra ball!</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Formats</h3>
+        <table class="info-table">
+          <thead>
+            <tr><th>Format</th><th>Overs</th><th>Wickets</th><th>Time</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Quick Match</td><td>2</td><td>3</td><td>~3 min</td></tr>
+            <tr><td>5 Over Bash</td><td>5</td><td>5</td><td>~6 min</td></tr>
+            <tr><td>10 Over Clash</td><td>10</td><td>10</td><td>~10 min</td></tr>
+            <tr><td>T20</td><td>20</td><td>10</td><td>~18 min</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Rules</h3>
+        <ul class="rules-list">
+          <li>Odd runs (1, 3, 5, 7) → batters swap ends</li>
+          <li>Even runs (2, 4, 6, 8) → same striker faces next ball</li>
+          <li>Wide (9) → +1 extra run, re-bowl, no batter swap</li>
+          <li>Wicket (0) → new batter in at striker's end</li>
+          <li>Batters always swap at the end of every over</li>
+          <li>Innings ends when all wickets fall or all overs bowled</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- =============================================
+       Modal: Quit Confirmation
+       ============================================= -->
+  <div id="modal-quit" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal modal-compact">
+      <div class="modal-header">
+        <h2>Quit game?</h2>
+      </div>
+      <div class="modal-body">
+        <p class="quit-warning">All progress will be lost.</p>
+        <div class="modal-actions">
+          <button class="btn-danger" id="btn-confirm-quit">Quit</button>
+          <button class="btn-secondary" id="btn-cancel-quit">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
