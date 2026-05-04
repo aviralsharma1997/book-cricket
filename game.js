@@ -230,6 +230,9 @@ let computerSpeed    = '1x';
 let computerBallTimer = null;
 let computerInningsIdx = 1;
 
+// Tracks which innings index the player is batting in
+let playerInningsIdx = 0;
+
 // Tracks last flavour index per digit to avoid consecutive repeats
 const lastFlavourIndex = {};
 
@@ -403,6 +406,7 @@ function renderTeamCards(containerId = 'team-grid', excludeId = null) {
 // ============================================================
 function bindHomeButtons() {
   document.getElementById('btn-play').addEventListener('click', () => {
+    renderFormatCards();
     showScreen('screen-format');
   });
   document.getElementById('btn-how-to-play').addEventListener('click', () => {
@@ -582,10 +586,21 @@ function bindBattingButtons() {
 // ============================================================
 function setupBattingScreen(inningsIndex) {
   ballLocked = false;
+  playerInningsIdx = inningsIndex;
   const inn = gameState.innings[inningsIndex];
   const team = inn.battingTeam === 'player' ? gameState.playerTeam : gameState.computerTeam;
   document.getElementById('batting-team-name').textContent = `${team.emoji} ${team.name}`;
-  document.getElementById('chase-target').classList.add('hidden');
+
+  // Show chase target when batting second
+  const chaseEl = document.getElementById('chase-target');
+  if (inningsIndex === 1 && gameState.innings[0]) {
+    const target = gameState.innings[0].totalRuns + 1;
+    chaseEl.textContent = `Target: ${target}`;
+    chaseEl.classList.remove('hidden');
+  } else {
+    chaseEl.classList.add('hidden');
+  }
+
   document.getElementById('outcome-card').innerHTML =
     '<p class="outcome-hint">Tap Flip Page to bowl the first ball</p>';
   document.getElementById('btn-flip').disabled = false;
@@ -652,7 +667,7 @@ function renderOutcomeCard(ball) {
 // CORE SCORING ENGINE
 // ============================================================
 function bowlBall() {
-  const inn = gameState.innings[0];
+  const inn = gameState.innings[playerInningsIdx];
   const { pageNumber, lastDigit } = rollPage();
   const isWide   = lastDigit === 9;
   const isWicket = lastDigit === 0;
@@ -672,6 +687,14 @@ function bowlBall() {
     renderBattingHeader(inn);
     renderBallTicker(inn);
     renderOutcomeCard(ball);
+    // Check if wide reached the target (second innings only)
+    if (playerInningsIdx === 1 && gameState.innings[0] &&
+        inn.totalRuns >= gameState.innings[0].totalRuns + 1) {
+      inn.isComplete = true;
+      document.getElementById('btn-flip').disabled = true;
+      setTimeout(endPlayerInnings, 1000);
+      return;
+    }
     // Auto re-bowl after 1 s — no tap needed
     ballLocked = true;
     document.getElementById('btn-flip').disabled = true;
@@ -719,7 +742,12 @@ function bowlBall() {
   renderOutcomeCard(ball);
 
   // Innings end check (never mid-wide — wides returned early above)
-  if (inn.wickets >= gameState.maxWickets || inn.legalBalls >= gameState.maxOvers * 6) {
+  const targetReached = playerInningsIdx === 1 &&
+    gameState.innings[0] &&
+    inn.totalRuns >= gameState.innings[0].totalRuns + 1;
+
+  if (targetReached || inn.wickets >= gameState.maxWickets ||
+      inn.legalBalls >= gameState.maxOvers * 6) {
     inn.isComplete = true;
     document.getElementById('btn-flip').disabled = true;
     setTimeout(endPlayerInnings, 1200);
@@ -739,8 +767,16 @@ function nextBatterIndex(inn) {
 }
 
 function endPlayerInnings() {
-  renderInningsBreak();
-  showScreen('screen-innings-break');
+  if (gameState.battingFirst === 'player') {
+    // Player batted first — show break, then computer chases
+    renderInningsBreak();
+    showScreen('screen-innings-break');
+  } else {
+    // Player batted second — game over
+    calcResult();
+    renderResultScreen();
+    showScreen('screen-result');
+  }
 }
 
 // ============================================================
@@ -779,13 +815,18 @@ function renderInningsBreak() {
         <span class="top-scorer-name">${b.name}${!b.isOut ? ' <span class="not-out-star">★</span>' : ''}</span>
         <span class="top-scorer-score">${b.runs} <span class="top-scorer-balls">(${b.ballsFaced})</span></span>
       </div>`).join('')}`;
+
+  // Update CTA label based on who bats next
+  const secondTeam = inn.battingTeam === 'player' ? 'computer' : 'player';
+  document.getElementById('btn-start-computer-innings').textContent =
+    secondTeam === 'computer' ? 'Start Computer Innings' : 'Start Your Innings';
 }
 
 function bindInningsBreakButtons() {
   document.getElementById('btn-start-computer-innings').addEventListener('click', () => {
-    // Determine which innings index the computer bats in
-    const computerInningsIdx = gameState.battingFirst === 'player' ? 1 : 0;
-    startInnings(computerInningsIdx, 'computer');
+    // innings[1] is always the second innings; batting team depends on who went first
+    const secondTeam = gameState.battingFirst === 'player' ? 'computer' : 'player';
+    startInnings(1, secondTeam);
   });
 }
 
@@ -1019,9 +1060,16 @@ function renderChaseContext(inn, target) {
 
 function endComputerInnings() {
   if (computerBallTimer) clearTimeout(computerBallTimer);
-  calcResult();
-  renderResultScreen();
-  showScreen('screen-result');
+  if (gameState.battingFirst === 'computer') {
+    // Computer batted first — show break, then player chases
+    renderInningsBreak();
+    showScreen('screen-innings-break');
+  } else {
+    // Computer batted second — game over
+    calcResult();
+    renderResultScreen();
+    showScreen('screen-result');
+  }
 }
 
 function bindComputerButtons() {
@@ -1068,6 +1116,8 @@ function calcResult() {
 }
 
 function renderResultScreen() {
+  if (!gameState.result) calcResult();
+  if (!gameState.result) return;
   const { winner, type, margin } = gameState.result;
   const isPlayer = winner === 'player';
   const isTie    = winner === 'tie';
@@ -1133,11 +1183,7 @@ function buildInningsScorecard(inn, team) {
 
 function bindResultButtons() {
   document.getElementById('btn-play-again').addEventListener('click', () => {
-    // Same teams, same format — restart from toss
-    gameState.innings  = [];
-    gameState.result   = null;
-    gameState.tossWinner  = null;
-    gameState.battingFirst = null;
+    resetMatchState();
     setupTossScreen();
     showScreen('screen-toss');
   });
@@ -1196,13 +1242,32 @@ function setupTossScreen() {
 // ============================================================
 // RESET
 // ============================================================
+function clearModuleState() {
+  if (computerBallTimer) { clearTimeout(computerBallTimer); computerBallTimer = null; }
+  ballLocked         = false;
+  computerSpeed      = '1x';
+  computerInningsIdx = 1;
+  playerInningsIdx   = 0;
+  for (const k in lastFlavourIndex) delete lastFlavourIndex[k];
+}
+
 function resetGame() {
+  clearModuleState();
   gameState = {
     format: null, maxOvers: 0, maxWickets: 0,
     playerTeam: null, computerTeam: null,
     tossWinner: null, battingFirst: null,
     innings: [], result: null
   };
+}
+
+function resetMatchState() {
+  // Same teams + format, fresh toss/innings
+  clearModuleState();
+  gameState.innings     = [];
+  gameState.result      = null;
+  gameState.tossWinner  = null;
+  gameState.battingFirst = null;
 }
 
 // ============================================================
